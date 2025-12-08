@@ -64,6 +64,6 @@ bool hasMovedByDegrees(MotorData& data, short target)
 	{
 		return true;
 	}
-	writeDebugStreamLine("encoder: %i target: %i",nMotorEncoder[data.port],target);
+	//writeDebugStreamLine("encoder: %i target: %i",nMotorEncoder[data.port],target);
 	return false;
 }

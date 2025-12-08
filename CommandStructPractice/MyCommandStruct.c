@@ -10,145 +10,190 @@
 #define robotRadius 75
 #define AcceleratingPeriod 20
 #define DeceleratingPeriod 50
+
+
 #include "HeaderFiles/Headers.h"
 
 const int mask = 0x7F;
+
 //const int anotherMask = 0x80;
-//fix calclating degrees from arclength and arclength function;
 void runCommands()
 {
-	const BaseCommand* currentCommand = &robot->commands[robot->currentCommandIndex];
-	bool isRecoveryCommand;
+	const BaseCommand* currentCommand = &robot.commands[robot.currentCommandIndex];
+	bool isRecoveryCommand = false;
+
+
 	if(currentCommand->commandType & mask == 0x80)
 	{
 		 isRecoveryCommand = true;
 	}
-	//if(isRecoveryCommand && robot->states != RecoveryState)
-//	{
-	//		robot->currentCommandIndex++;
-//	}
+	if(isRecoveryCommand && robot.states != RecoveryState)
+	{
+	   robot.currentCommandIndex++;
+	}
+
+
 	switch(currentCommand->commandType & 0x7F)
 	{
-
-
 		case MOVE_BY_DEGREES:
-			configureMoveByDegrees((MoveByDegrees*)currentCommand);
-			if(hasMovedInDegrees((MoveByDegrees*)currentCommand))
-			{
-				finalizeMoveByDegrees((MoveByDegrees*)currentCommand);
+			MoveByDegrees mDegrees;
+			memcpy(&mDegrees,currentCommand,sizeof(MoveByDegrees));
 
-				robot->currentCommandIndex++;
+
+			configureMoveByDegrees(&mDegrees);
+			if(hasMovedInDegrees(&mDegrees))
+			{
+				finalizeMoveByDegrees(&mDegrees);
+
+				robot.currentCommandIndex++;
 			}
+
+			memcpy(currentCommand,&mDegrees,sizeof(MoveByDegrees));
 			break;
 		case MOVE_ARM_BY_DEGREES:
-			configureMoveArmByDegrees((MoveArmByDegrees*)currentCommand);
-			if(hasArmMovedInDegrees((MoveArmByDegrees*)currentCommand))
-			{
-				finalizeMoveArmByDegrees((MoveArmByDegrees*)currentCommand);
+			MoveArmByDegrees aDegrees;
+			memcpy(&aDegrees,currentCommand,sizeof(MoveArmByDegrees));
 
-				robot->currentCommandIndex++;
+			configureMoveArmByDegrees(&aDegrees);
+
+			if(hasArmMovedInDegrees(&aDegrees))
+			{
+				finalizeMoveArmByDegrees(&aDegrees);
+
+				robot.currentCommandIndex++;
 			}
+
+			memcpy(currentCommand,&aDegrees,sizeof(MoveArmByDegrees));
+
 			break;
 
 
 		case LINE_FOLLOWER_FOR_DEGREES:
-			configureLineFollower((LineFollowerForDegrees*)currentCommand);
-			if(hasFollowedLine((LineFollowerForDegrees*)currentCommand))
-			{
-				finalizeLineFollower((LineFollowerForDegrees*)currentCommand);
+			LineFollowerForDegrees lFDegrees;
+			memcpy(&lFDegrees,currentCommand,sizeof(LineFollowerForDegrees));
 
-				robot->currentCommandIndex++;
+			configureLineFollower(&lFDegrees);
+			if(hasFollowedLine(&lFDegrees))
+			{
+				finalizeLineFollower(&lFDegrees);
+
+				robot.currentCommandIndex++;
 			}
+			memcpy(currentCommand,&lFDegrees,sizeof(LineFollowerForDegrees));
 			break;
-		case IDLE_FOR_TIME:
-			configureIdleForTime((IdleForTime*)currentCommand);
-			if(hasWaited((IdleForTime*)currentCommand))
-			{
-				finalizeIdleForTime((IdleForTime*)currentCommand);
 
-				robot->currentCommandIndex++;
+		case IDLE_FOR_TIME:
+			IdleForTime iFTime;
+			memcpy(&iFTime,currentCommand,sizeof(IdleForTime));
+
+			configureIdleForTime(&iFTime);
+			if(hasWaited(&iFTime))
+			{
+				finalizeIdleForTime(&iFTime);
+
+				robot.currentCommandIndex++;
 			}
+
+			memcpy(currentCommand,&iFTime,sizeof(IdleForTime));
 			break;
 		case MOVE_BY_MOTION_PROFILE:
-			configureMoveByMotionProfile((MoveByMotionProfile*)currentCommand);
-			if(hasMovedTrapezoidForward((MoveByMotionProfile*)currentCommand))
-			{
-				finalizeMoveByMotionProfile((MoveByMotionProfile*)currentCommand);
+			MoveByMotionProfile mProfile;
+			memcpy(&mProfile,currentCommand,sizeof(MoveByMotionProfile));
 
-				robot->currentCommandIndex++;
+			configureMoveByMotionProfile(&mProfile);
+			if(hasMovedTrapezoidForward(&mProfile))
+			{
+				finalizeMoveByMotionProfile(&mProfile);
+
+				robot.currentCommandIndex++;
 			}
+			memcpy(currentCommand,&mProfile,sizeof(MoveByMotionProfile));
 
 			break;
+
 		case TURN_BY_MOTION_PROFILE:
+			TurnByMotionProfile tProfile;
+			memcpy(&tProfile,currentCommand,sizeof(TurnByMotionProfile));
 
-			configureTurnByMotionProfile((TurnByMotionProfile*)currentCommand);
-			if(hasTurnedTrapezoid((TurnByMotionProfile*)currentCommand))
+			configureTurnByMotionProfile(&tProfile);
+			if(hasTurnedTrapezoid(&tProfile))
 			{
-				finalizeTurnByMotionProfile((TurnByMotionProfile*)currentCommand);
+				finalizeTurnByMotionProfile(&tProfile); //debug this - doesnt work when running second time
 
-				robot->currentCommandIndex++;
+				robot.currentCommandIndex++;
 			}
+			memcpy(currentCommand,&tProfile,sizeof(TurnByMotionProfile));
 			break;
 
 		case CHECK_HOOP_COLOR:
+			CheckHoopColor checkHC;
+			memcpy(&checkHC,currentCommand,sizeof(CheckHoopColor));
 
-			configureCheckHoopColor((CheckHoopColor*)currentCommand);
-			if(isHoopColorCorrect((CheckHoopColor*)currentCommand))
+			configureCheckHoopColor(&checkHC);
+			if(isHoopColorCorrect(&checkHC))
 			{
-				finalizeCheckHoopColor((CheckHoopColor*)currentCommand);
-
-				robot->currentCommandIndex++;
+				finalizeCheckHoopColor(&checkHC);
+				robot.states = NotRecoveryState;
+				robot.isRed = true;
+				robot.currentCommandIndex++;
 			}
+			else if(isHoopColorCorrectWithInput(BLACKCOLOR))
+			{
+				finalizeCheckHoopColor(&checkHC);
+				robot.states = RecoveryState;
+				robot.lastFailedCommandIndex = robot.currentCommandIndex;
+				robot.currentCommandIndex++;
+			}
+			else
+			{
+				finalizeCheckHoopColor(&checkHC);
+				robot.isRed = false;
+				robot.currentCommandIndex++;
+			}
+			memcpy(currentCommand,&checkHC,sizeof(CheckHoopColor));
 		break;
 
-		//case CHECK_HOOP_COLOR_RECOVERY:
-
-		//	if(isRecoveryCommand && robot.states == RecoveryState)
-		//	{
-		//		configureCheckHoopColor((CheckHoopColor*)currentCommand);
-		//		if(isHoopColorCorrect((CheckHoopColor*)currentCommand))
-		//		{
-		//			finalizeCheckHoopColor((CheckHoopColor*)currentCommand);
-
-		//		}
-		//	}
-
-		//	robot->currentCommandIndex++;
-		//break;
-
+		case HAS_COMPLETED_RECOVERY:
+			robot.currentCommandIndex = robot.lastFailedCommandIndex;
+			break;
 		case END_MOVEMENT:
 
 			break;
 	}
+
+
+
 }
 
 void initCommands()
 {
-	robot->currentCommandIndex = 0;
+	robot.currentCommandIndex = 0;
 
-	writeDebugStreamLine("%i",robot->currentCommandIndex);
-	initMoveArmByDegrees(-20,100);
+	writeDebugStreamLine("%i",robot.currentCommandIndex);
+
+	//initMoveByMotionProfile(1300,100,10);
+	//initMoveArmByDegrees(20,100);
+	initMoveArmByDegrees(-10,100);
 	initCheckHoopColor(REDCOLOR);
-	initCheckHoopColor(REDCOLOR,true);
-	initMoveByMotionProfile(100,100,10,true);
+	initMoveArmByDegrees(10,100,true);
+	initMoveByMotionProfile(40,-100,10,true);
+	initTurnByMotionProfile(45,45,100,-100,10,10,true);
+	initMoveByMotionProfile(28.28,100,10,true);
+	initTurnByMotionProfile(45,45,-100,100,10,10,true);
+	initMoveByMotionProfile(15,100,10,true);
+	initMoveArmByDegrees(-10,100,true);
+	//initTurnByMotionProfile(45,45,-100,100,10,10,true);
+	initHasCompletedRecovery();
+	//initMoveByMotionProfile(300,100,100);
 
+	robot.currentCommandIndex = 0;
+}
 
-	/*
-	initMoveByMotionProfile(1300,100,10);
-	initMoveArmByDegrees(-20,100);
-	initCheckHoopColor(REDCOLOR,true);
-	initMoveArmByDegrees(20,100,true);
-	initMoveByMotionProfile(-100,100,10,true);
-	initTurnByMotionProfile(10, -10, 100, 100, 10, 10,true);
-	initMoveByMotionProfile(50,100,10,true);
-	initTurnByMotionProfile(-10,10,100,100,10,10,true);
-  initMoveByMotionProfile(50,100,10,true);
-  initMoveArmByDegrees(-20,100,true);
-	initMoveByMotionProfile(300,100,100);
-	initMoveArmByDegrees(20,100);
-	*/
-	initEnd();
-	robot->currentCommandIndex = 0;
+void initRobot(bool isRed,bool isNoColor)
+{
+	robot.isRed = isRed;
+	robot.isNoColor = isNoColor;
+	robot.lastFailedCommandIndex = 0;
 }
 
 task main()
@@ -156,12 +201,15 @@ task main()
 	clearDebugStream();
 	datalogClear();
 
-	writeDebugStreamLine("im Alive");
+
 	initCommands();
+	writeDebugStreamLine("im Alive");
+	for(int i = 0; i < NUMBER_OF_COMMANDS - 1; i++)
+	{
+		writeDebugStreamLine("%i",robot.commands[i].commandType);
+	}
 	while(true)
 	{
-
-	runCommands();
-
+		runCommands();
 	}
 }

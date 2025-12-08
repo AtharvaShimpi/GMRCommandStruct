@@ -16,23 +16,18 @@ void initMoveByDegrees(byte rightPower, byte leftPower, unsigned short target, b
 {
 	VERIFY(sizeof(MoveByDegrees) <= sizeof(BaseCommand));
 
-	MoveByDegrees& data = (MoveByDegrees)robot->commands[robot->currentCommandIndex];
+	MoveByDegrees mDegrees;
+	mDegrees.commandType = MOVE_BY_DEGREES;
+	mDegrees.isConfigured = false;
+	mDegrees.rightPower = rightPower;
+	mDegrees.leftPower = leftPower;
+	mDegrees.target = target;
 
-	data.commandType = MOVE_BY_DEGREES;
-	if(isRecovery == true)
-	{
-		//data.commandType = MOVE_BY_DEGREES_RECOVERY;
-	}
+	BaseCommand* storageLocation = &(robot.commands[robot.currentCommandIndex]);
+	memcpy(storageLocation,mDegrees,sizeof(mDegrees));
 
+	robot.currentCommandIndex++;
 
-	data.isConfigured = false;
-
-	data.rightPower = rightPower;
-	data.leftPower = leftPower;
-
-	data.target = target;
-
-	robot->currentCommandIndex++;
 }
 
 void configureMoveByDegrees(MoveByDegrees* data)
@@ -42,7 +37,7 @@ void configureMoveByDegrees(MoveByDegrees* data)
 	{
 		return;
 	}
-	writeDebugStreamLine("currentCommandIndex: %i", robot->currentCommandIndex);
+	writeDebugStreamLine("currentCommandIndex: %i", robot.currentCommandIndex);
 
 	nMotorEncoder[leftMotor] = 0;
 	nMotorEncoder[rightMotor] = 0;

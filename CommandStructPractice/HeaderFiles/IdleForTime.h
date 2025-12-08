@@ -12,15 +12,15 @@ struct IdleForTime
 void initIdleForTime(unsigned short duration)
 {
 	VERIFY(sizeof(IdleForTime) <= sizeof(BaseCommand));
+	IdleForTime idleT;
+	idleT.commandType = IDLE_FOR_TIME;
+	idleT.isConfigured = false;
+	idleT.duration = duration;
 
-	IdleForTime* data = (IdleForTime*)robot->commands[robot->currentCommandIndex];
+	BaseCommand* storageLocation = &(robot.commands[robot.currentCommandIndex]);
+	memcpy(storageLocation,idleT,sizeof(idleT));
 
-	data->commandType = IDLE_FOR_TIME;
-	data->isConfigured = false;
-
-	data->duration = duration;
-
-	robot->currentCommandIndex++;
+	robot.currentCommandIndex++;
 }
 
 void configureIdleForTime(IdleForTime* data)
@@ -31,7 +31,7 @@ void configureIdleForTime(IdleForTime* data)
 		return;
 	}
 
-	writeDebugStreamLine("currentCommandIndex: %i", robot->currentCommandIndex);
+	writeDebugStreamLine("currentCommandIndex: %i", robot.currentCommandIndex);
 	time1[T1] = 0;
 
 	data->isConfigured = true;

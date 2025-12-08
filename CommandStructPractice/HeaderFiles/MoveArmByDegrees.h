@@ -15,21 +15,21 @@ struct MoveArmByDegrees
 void initMoveArmByDegrees(byte armPower, unsigned short target,bool isRecoveryCommand = false)
 {
 	VERIFY(sizeof(MoveArmByDegrees) <= sizeof(BaseCommand));
-
-	MoveArmByDegrees* data = (MoveArmByDegrees*)robot->commands[robot->currentCommandIndex];
-
-	data->commandType = MOVE_ARM_BY_DEGREES;
+	MoveArmByDegrees moveArmByDegrees;
+	moveArmByDegrees.commandType = MOVE_ARM_BY_DEGREES;
 	if(isRecoveryCommand)
 	{
-		//data->commandType = MOVE_ARM_BY_DEGREES_RECOVERY;
+		moveArmByDegrees.commandType = MOVE_ARM_BY_DEGREES_RECOVERY;
 	}
-	data->isConfigured = false;
+	moveArmByDegrees.isConfigured = false;
+	moveArmByDegrees.armPower = armPower;
+	moveArmByDegrees.target = target;
 
-	data->armPower = armPower;
+	BaseCommand* storageLocation = &(robot.commands[robot.currentCommandIndex]);
+	memcpy(storageLocation,moveArmByDegrees,sizeof(moveArmByDegrees));
 
-	data->target = target;
+	robot.currentCommandIndex++;
 
-	robot->currentCommandIndex++;
 }
 
 
@@ -41,7 +41,7 @@ void configureMoveArmByDegrees(MoveArmByDegrees* data)
 	{
 		return;
 	}
-	writeDebugStreamLine("currentCommandIndex: %i", robot->currentCommandIndex);
+	writeDebugStreamLine("currentCommandIndex: %i", robot.currentCommandIndex);
 
 	nMotorEncoder[armMotor] = 0;
 
@@ -58,10 +58,10 @@ bool hasArmMovedInDegrees (const MoveArmByDegrees* data)
 {
 		if(abs(nMotorEncoder[armMotor]) > abs(data->target))
 		{
+			displayTextLine(5, "Target %i", data->target);
 			return true;
 		}
 
-		displayTextLine(5, "Target %i", data->target);
 		motor[armMotor] = data->armPower;
 
 		return false;

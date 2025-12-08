@@ -12,15 +12,20 @@ void initCheckHoopColor(TColors colorCheck,bool isRecovery = false)
 {
 	VERIFY(sizeof(CheckHoopColor) <= sizeof(BaseCommand));
 
-	CheckHoopColor* data = (CheckHoopColor*) &robot->commands[robot->currentCommandIndex];
-	data->commandType = CHECK_HOOP_COLOR;
+	CheckHoopColor checkHC;
+	checkHC.commandType = CHECK_HOOP_COLOR;
 	if(isRecovery)
 	{
-	 	//data->commandType = CHECK_HOOP_COLOR_RECOVERY;
+		checkHC.commandType = CHECK_HOOP_COLOR_RECOVERY;
 	}
-	data->isConfigured = false;
+	checkHC.isConfigured = false;
+	checkHC.colorCheck = colorCheck;
 
-	data->colorCheck = colorCheck;
+	BaseCommand* storageLocation = robot.commands[robot.currentCommandIndex];
+	memcpy(storageLocation,checkHC,sizeof(checkHC));
+
+	robot.currentCommandIndex++;
+
 }
 
 void configureCheckHoopColor(CheckHoopColor* data)
@@ -29,7 +34,7 @@ void configureCheckHoopColor(CheckHoopColor* data)
 	{
 		return;
 	}
-		writeDebugStreamLine("currentCommandIndex: %i", robot->currentCommandIndex);
+		writeDebugStreamLine("currentCommandIndex: %i", robot.currentCommandIndex);
 
 	nMotorEncoder[armMotor] = 0;
 
@@ -42,15 +47,20 @@ void finalizeCheckHoopColor(CheckHoopColor* data)
 	motor[armMotor] = 0;
 }
 
+bool isHoopColorCorrectWithInput(TColors colorCheck)
+{
+	if(SensorValue[Color] == colorCheck)
+	{
+		return true;
+	}
+	return false;
+}
+
 bool isHoopColorCorrect(CheckHoopColor* data)
 {
 	if(SensorValue[Color] == data->colorCheck)
 	{
 		return true;
-	}
-	if((TColors)SensorValue[Color] != REDCOLOR ||(TColors) SensorValue[Color] != BLUECOLOR)
-	{
-	//	robot->states = RecoveryState;
 	}
 	return false;
 }

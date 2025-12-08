@@ -32,33 +32,36 @@ void initTurnByMotionProfile(unsigned short rightTarget, unsigned short leftTarg
 {
 	VERIFY(sizeof(TurnByMotionProfile) <= sizeof(BaseCommand));
 
-	TurnByMotionProfile* data = (TurnByMotionProfile*)robot->commands[robot->currentCommandIndex];
-
-	data->commandType = TURN_BY_MOTION_PROFILE;
-
+	TurnByMotionProfile tProfile;
+	//tProfile.commandType = TURN_BY_MOTION_PROFILE;
 	if(isRecoveryCommand)
 	{
-		//data->commandType = TURN_BY_MOTION_PROFILE_RECOVERY;
+		tProfile.commandType = TURN_BY_MOTION_PROFILE_RECOVERY;
 	}
-	data->isConfigured = false;
+	tProfile.isConfigured = false;
+	unsigned short leftInArcLength = getArcLength(leftTarget);
+	unsigned short leftTargetInDegrees = returnInDegrees(leftInArcLength);
+	unsigned short rightInArcLength = getArcLength(rightTarget);
+	unsigned short rightTargetInDegrees = returnInDegrees(rightInArcLength);
+	tProfile.rightTarget = rightTargetInDegrees;
+	tProfile.leftTarget = leftTargetInDegrees;
+	tProfile.rightMaxPower = rightMaxPower;
+	tProfile.leftMaxPower = leftMaxPower;
+	tProfile.leftMinPower = leftMinPower;
+	tProfile.rightMinPower = rightMinPower;
 
-	data->rightTarget = rightTarget;
-	data->leftTarget = leftTarget;
+	tProfile.leftMotion.velocityState = DoNothing;
+	initMotorData(tProfile.leftMotorData,0,leftMotor,0,0,0,0.8,0.005);
+	tProfile.hasLeftCompleted = false;
 
-	data->rightMaxPower = rightMaxPower;
-	data->leftMaxPower = leftMaxPower;
-	data->rightMinPower = rightMinPower;
-	data->leftMinPower = leftMinPower;
+	tProfile.rightMotion.velocityState = DoNothing;
+	initMotorData(tProfile.rightMotorData,0,rightMotor,0,0,0,0.8,0.005);
+	tProfile.hasRightCompleted = false;
 
-	data->leftMotion.velocityState = DoNothing;
-	initMotorData(data->leftMotorData, 0, leftMotor, 0, 0,0,0.8,0.005);
-	data->hasLeftCompleted = false;
+	BaseCommand*storageLocation = &(robot.commands[robot.currentCommandIndex]);
+	memcpy(storageLocation,tProfile,sizeof(tProfile));
 
-	data->rightMotion.velocityState = DoNothing;
-	initMotorData(data->rightMotorData, 0, rightMotor, 0, 0,0,0.8,0.005);
-	data->hasRightCompleted = false;
-
-	robot->currentCommandIndex++;
+	robot.currentCommandIndex++;
 }
 
 
@@ -70,7 +73,7 @@ void configureTurnByMotionProfile(TurnByMotionProfile* data)
 	{
 		return;
 	}
-	writeDebugStreamLine("currentCommandIndex: %i", robot->currentCommandIndex);
+	writeDebugStreamLine("currentCommandIndex: %i", robot.currentCommandIndex);
 
 	nMotorEncoder[leftMotor] = 0;
 	nMotorEncoder[rightMotor] = 0;
@@ -82,28 +85,28 @@ void configureTurnByMotionProfile(TurnByMotionProfile* data)
 void finalizeTurnByMotionProfile(TurnByMotionProfile* data)
 {
 	data->isConfigured = false;
+	data->hasRightCompleted = false;
+	data->hasLeftCompleted = false;
 	motor[leftMotor] = 0;
 	motor[rightMotor] = 0;
 }
 
 bool hasTurnedTrapezoid(TurnByMotionProfile* data)
 {
-	unsigned short leftInArcLength = getArcLength(data->leftTarget);
-	unsigned short leftTargetInDegrees = returnInDegrees(leftInArcLength);
-	unsigned short rightInArcLength = getArcLength(data->rightTarget);
-	unsigned short rightTargetInDegrees = returnInDegrees(rightInArcLength);
 
 	if(!data->hasRightCompleted)
 	{
-		data->hasRightCompleted = trapezoidProfile(data->rightMotorData,data->rightMotion,rightTargetInDegrees,AcceleratingPeriod,DeceleratingPeriod,data->rightMaxPower,data->rightMinPower);
+		data->hasRightCompleted = trapezoidProfile(data->rightMotorData,data->rightMotion,data->rightTarget,AcceleratingPeriod,DeceleratingPeriod,data->rightMaxPower,data->rightMinPower);
 	}
 	if(!data->hasLeftCompleted)
 	{
-		data->hasLeftCompleted = trapezoidProfile(data->leftMotorData,data->leftMotion,leftTargetInDegrees,AcceleratingPeriod,DeceleratingPeriod,data->leftMaxPower,data->leftMinPower);
+		data->hasLeftCompleted = trapezoidProfile(data->leftMotorData,data->leftMotion,data->leftTarget,AcceleratingPeriod,DeceleratingPeriod,data->leftMaxPower,data->leftMinPower);
 	}
 
 	if(data->hasRightCompleted == true && data->hasLeftCompleted == true)
 	{
+		writeDebugStreamLine("rightTarget(Arc Length): %i",data->rightTarget);
+		writeDebugStreamLine("leftTarget(Arc Length): %i",data->leftTarget);
 		return true;
 	}
 

@@ -15,18 +15,17 @@ struct LineFollowerForDegrees
 void initLineFollowerForDegrees(unsigned short target, byte rightPower, byte leftPower)
 {
 	VERIFY(sizeof(LineFollowerForDegrees) <= sizeof(BaseCommand));
+	LineFollowerForDegrees lineF;
+	lineF.commandType = LINE_FOLLOWER_FOR_DEGREES;
+	lineF.isConfigured = false;
+	lineF.target = target;
+	lineF.rightPower = rightPower;
+	lineF.leftPower = leftPower;
 
-	LineFollowerForDegrees* data = (LineFollowerForDegrees*)robot->commands[robot->currentCommandIndex];
+	BaseCommand* storageLocation = &(robot.commands[robot.currentCommandIndex]);
+	memcpy(storageLocation,lineF,sizeof(lineF));
 
-	data->commandType = LINE_FOLLOWER_FOR_DEGREES;
-	data->isConfigured = false;
-
-	data->target = target;
-
-	data->rightPower = rightPower;
-	data->leftPower = leftPower;
-
-	robot->currentCommandIndex++;
+	robot.currentCommandIndex++;
 }
 
 
@@ -38,7 +37,7 @@ void configureLineFollower(LineFollowerForDegrees* data)
 	{
 		return;
 	}
-	writeDebugStreamLine("currentCommandIndex: %i", robot->currentCommandIndex);
+	writeDebugStreamLine("currentCommandIndex: %i", robot.currentCommandIndex);
 
 	nMotorEncoder[leftMotor] = 0;
 	nMotorEncoder[rightMotor] = 0;

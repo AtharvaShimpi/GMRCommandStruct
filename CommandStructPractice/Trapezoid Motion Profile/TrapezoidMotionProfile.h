@@ -119,7 +119,7 @@ bool trapezoidProfile(MotorData data,MotionStruct motion,unsigned short target,u
 				nMotorEncoder[data.port] = 0;
 				debugMotorSelect(data);
 				motor[data.port] = 0;
-
+				motion.velocityState = DoNothing;
 				return true;
 			}
 		}

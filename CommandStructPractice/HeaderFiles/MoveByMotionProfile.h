@@ -9,52 +9,49 @@
 
 struct MoveByMotionProfile
 {
-	Command commandType;
-	bool isConfigured;
-	byte maxPower;
-	byte minPower;
+	Command commandType;		// size; 1
+	bool isConfigured;			// 1
+	byte maxPower;          //1
+	byte minPower;          //1
 
 
-	MotorData rightMotorData;
-	MotorData leftMotorData;
-	MotionStruct rightMotion;
-	MotionStruct leftMotion;
+	MotorData rightMotorData; //8 (2, 1, 1, 1, 1, 1, 1)
+	MotorData leftMotorData; //8 (2, 1, 1, 1, 1, 1, 1)
+	MotionStruct rightMotion; //1
+	MotionStruct leftMotion; //1
 
-	bool hasRightCompleted;
-	bool hasLeftCompleted;
-	unsigned short target;
+	bool hasRightCompleted; //1
+	bool hasLeftCompleted; //1
+	unsigned short target; //2
 };
 
 void initMoveByMotionProfile(unsigned short target, byte maxPower, byte minPower,bool isRecoveryCommand = false)
 {
 	VERIFY(sizeof(MoveByMotionProfile) <= sizeof(BaseCommand));
 
-	MoveByMotionProfile* data = (MoveByMotionProfile*)robot->commands[robot->currentCommandIndex];
-
-	data->commandType = MOVE_BY_MOTION_PROFILE;
-
+	MoveByMotionProfile mprofile;
+	mprofile.commandType = MOVE_BY_MOTION_PROFILE;
 	if(isRecoveryCommand)
 	{
-		//data->commandType = MOVE_BY_MOTION_PROFILE_RECOVERY;
+		mprofile.commandType = MOVE_BY_MOTION_PROFILE_RECOVERY;
 	}
+	mprofile.isConfigured = false;
+	mprofile.target = target;
+	mprofile.maxPower = maxPower;
+	mprofile.minPower = minPower;
 
-	data->isConfigured = false;
+	mprofile.leftMotion.velocityState = DoNothing;
+	initMotorData(mprofile.leftMotorData,0,leftMotor,0,0,0,0.8,0.005);
+	mprofile.hasLeftCompleted = false;
 
-	data->target = target;
+	mprofile.rightMotion.velocityState = DoNothing;
+	initMotorData(mprofile.rightMotorData,0,rightMotor,0,0,0,0.8,0.005);
+	mprofile.hasRightCompleted = false;
 
-	data->maxPower = maxPower;
-	data->minPower = minPower;
+	BaseCommand*storageLocation = &(robot.commands[robot.currentCommandIndex]);
+	memcpy(storageLocation,mprofile,sizeof(mprofile));
 
-
-	data->leftMotion.velocityState = DoNothing;
-	initMotorData(data->leftMotorData, 0, leftMotor, 0, 0,0,0.8,0.005);
-	data->hasLeftCompleted = false;
-
-	data->rightMotion.velocityState = DoNothing;
-	initMotorData(data->rightMotorData, 0, rightMotor, 0, 0,0,0.8,0.005);
-	data->hasRightCompleted = false;
-
-	robot->currentCommandIndex++;
+	robot.currentCommandIndex++;
 }
 
 
@@ -66,11 +63,12 @@ void configureMoveByMotionProfile(MoveByMotionProfile* data)
 	{
 		return;
 	}
-	writeDebugStreamLine("currentCommandIndex: %i", robot->currentCommandIndex);
+	writeDebugStreamLine("currentCommandIndex: %i", robot.currentCommandIndex);
 
 	nMotorEncoder[leftMotor] = 0;
 	nMotorEncoder[rightMotor] = 0;
-
+	data->hasLeftCompleted = false;
+	data->hasRightCompleted = false;
 	data->isConfigured = true;
 
 }
@@ -78,8 +76,26 @@ void configureMoveByMotionProfile(MoveByMotionProfile* data)
 void finalizeMoveByMotionProfile(MoveByMotionProfile* data)
 {
 	data->isConfigured = false;
-	motor[leftMotor] = 0;
-	motor[rightMotor] = 0;
+	motor[leftMotor] = 0;	motor[rightMotor] = 0;
+}
+
+bool hasMovedTrapezoidWithInput(MoveByMotionProfile* data, unsigned short target, byte maxPower, byte minPower)
+{
+	if(!data->hasRightCompleted)
+	{
+		data->hasRightCompleted = trapezoidProfile(data->rightMotorData,data->rightMotion,target,AcceleratingPeriod,DeceleratingPeriod,maxPower,minPower);
+	}
+	if(!data->hasLeftCompleted)
+	{
+		data->hasLeftCompleted = trapezoidProfile(data->leftMotorData,data->leftMotion,target,AcceleratingPeriod,DeceleratingPeriod,maxPower,minPower);
+	}
+
+	if(data->hasRightCompleted == true && data->hasLeftCompleted == true)
+	{
+		return true;
+	}
+
+	return false;
 }
 
 bool hasMovedTrapezoidForward(MoveByMotionProfile* data)
